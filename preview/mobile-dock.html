@@ -107,10 +107,35 @@
 }
 #mobile-liquid-dock .holding .liquid-glass-pill:active::after {display:none}
 #mobile-liquid-dock .holding .liquid-glass-pill:active > :is(svg,span) {transform:none}
-#mobile-liquid-dock .holding .liquid-glass-pill.target > :is(svg,span) {transform:scale(1.18); transform-origin:center}
+#mobile-liquid-dock .holding > button {
+  mask-image: linear-gradient(to right, black var(--cut), transparent var(--cut),
+    transparent calc(var(--cut) + var(--lens-width)), black calc(var(--cut) + var(--lens-width)));
+}
+.glass-window {display:none;position:absolute;pointer-events:none;overflow:hidden;
+  left:0;top:-13px;width:50%;height:calc(100% + 26px);border-radius:999px;
+  transform:translateX(var(--lens-x));z-index:3}
+.holding .glass-window {display:block}
+.glass-copy {position:absolute;top:13px;height:calc(100% - 26px);width:200%;display:flex;
+  gap:6px;left:calc(0px - var(--lens-x));transform-origin:calc(var(--lens-x) + 25%) center;
+  transform:scale(1.14,1.32);color:var(--glass-ink)}
+.glass-copy > div {flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+  font:bold 14px system-ui}
+
 </style><main><h2>Mobile dock preview</h2><label>Theme <select onchange="document.documentElement.className=this.value"><option value="">Light</option><option value="dark">Night</option><option value="xmas">Christmas</option></select></label><p>Hold either button, slide the lens across, and release to choose.</p><article><output id="state">Home</output><div id="controls-bar-section" class="hidden"></div><div id="mobile-liquid-dock"><div class="dock-expanded-layer"><button id="btn-mobile-nav-fab" class="liquid-glass-pill" onclick="choose(false)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h14M1 8h14M1 13h14"/></svg><span>Home</span></button><button id="btn-mobile-filter-fab" class="liquid-glass-pill" onclick="choose(true)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14L10 8v5l-4 2V8z"/></svg><span>Filter</span></button></div></div></article></main><script>function choose(filter){document.getElementById('controls-bar-section').classList.toggle('hidden',!filter);document.getElementById('state').textContent=filter?'Week & Duty Filters':'Home'}
 const layer = document.querySelector('.dock-expanded-layer');
 const buttons = [...layer.querySelectorAll('button')];
+const lens = document.createElement('div');
+lens.className = 'glass-window';
+lens.setAttribute('aria-hidden', 'true');
+const copy = document.createElement('div');
+copy.className = 'glass-copy';
+for (const button of buttons) {
+  const label = document.createElement('div');
+  for (const child of button.children) label.append(child.cloneNode(true));
+  copy.append(label);
+}
+lens.append(copy);
+layer.append(lens);
 let gesture;
 function track(x) {
   const bounds = layer.getBoundingClientRect();
@@ -118,17 +143,19 @@ function track(x) {
   const left = Math.min(width, Math.max(0, x - gesture.offset - bounds.left));
   gesture.target = buttons[Number(left >= width / 2)];
   layer.style.setProperty('--lens-x', left + 'px');
-  for (const button of buttons) button.classList.toggle('target', button === gesture.target);
+  layer.style.setProperty('--lens-width', width + 'px');
+  for (const button of buttons) {
+    button.style.setProperty('--cut', (left - button.offsetLeft) + 'px');
+  }
 }
 function clearLens() {
   gesture = null;
   layer.classList.remove('holding');
-  buttons.forEach(button => button.classList.remove('target'));
 }
 layer.addEventListener('pointerdown', event => {
   const button = event.target.closest('button');
   if (!button || gesture || event.button !== 0 || !event.isPrimary) return;
-  gesture = {id:event.pointerId, offset:event.clientX - button.getBoundingClientRect().left};
+  gesture = {id:event.pointerId, offset:event.clientX - layer.getBoundingClientRect().left - buttons.indexOf(button) * layer.clientWidth / 2};
   layer.setPointerCapture(event.pointerId);
   layer.classList.add('holding');
   track(event.clientX);
