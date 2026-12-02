@@ -39,7 +39,7 @@
     box-shadow: inset 1px 1px 2px #fffe, inset -1px -1px 2px #98cfcfa8, 0 2px 5px #103a4438;
     transition: transform .32s ease;
   }
-  body:has(#controls-bar-section:not(.hidden)) #mobile-liquid-dock .dock-expanded-layer::before {
+  body:has(#controls-bar-section:not(.hidden)) #mobile-liquid-dock .dock-expanded-layer:not(.holding)::before {
     transform: translateX(calc(100% + 6px));
   }
   body:has(#controls-bar-section.hidden) #btn-mobile-nav-fab svg,
@@ -158,10 +158,11 @@ function animate(time) {
   if (moving) frame = requestAnimationFrame(animate);
   else { g.position = g.goal; g.velocity = g.stretch = g.stretchVelocity = 0; }
   paint(g.position, g.stretch);
+  if (!moving && g.released) clearLens();
 }
 function track(x) {
   const bounds = layer.getBoundingClientRect();
-  const width = bounds.width / 2;
+  const width = buttons[1].offsetLeft;
   const left = Math.min(width, Math.max(0, x - gesture.offset - bounds.left));
   gesture.target = buttons[Number(left >= width / 2)];
   gesture.goal = left;
@@ -172,7 +173,7 @@ function track(x) {
   }
 }
 function paint(position, stretch) {
-  const width = layer.clientWidth / 2 + stretch;
+  const width = buttons[0].offsetWidth + stretch;
   const left = position - stretch / 2;
   layer.style.setProperty('--track-width', layer.clientWidth + 'px');
   layer.style.setProperty('--track-height', layer.clientHeight + 'px');
@@ -191,9 +192,12 @@ function clearLens() {
 }
 layer.addEventListener('pointerdown', event => {
   const button = event.target.closest('button');
-  if (!button || gesture || event.button !== 0 || !event.isPrimary) return;
-  gesture = {id:event.pointerId, offset:event.clientX - layer.getBoundingClientRect().left - buttons.indexOf(button) * layer.clientWidth / 2};
-  Object.assign(gesture, {position: buttons.indexOf(button) * layer.clientWidth / 2, velocity: 0, stretch: 0, stretchVelocity: 0});
+  if (!button || (gesture && !gesture.released) || event.button !== 0 || !event.isPrimary) return;
+  const position = gesture?.position ?? selectedPosition();
+  const velocity = gesture?.velocity ?? 0;
+  clearLens();
+  gesture = {id:event.pointerId, offset:event.clientX - layer.getBoundingClientRect().left - button.offsetLeft};
+  Object.assign(gesture, {position, velocity, stretch: 0, stretchVelocity: 0});
   paint(gesture.position, 0);
   layer.setPointerCapture(event.pointerId);
   layer.classList.add('holding');
@@ -207,12 +211,27 @@ layer.addEventListener('pointerup', event => {
   track(event.clientX);
   const target = gesture.target;
   const bounds = layer.getBoundingClientRect();
-  clearLens();
   if (event.clientY >= bounds.top - 18 && event.clientY <= bounds.bottom + 18 &&
       event.clientX >= bounds.left - 12 && event.clientX <= bounds.right + 12) target.click();
+  settle();
 });
-layer.addEventListener('lostpointercapture', clearLens);
-layer.addEventListener('pointercancel', clearLens);
+function selectedPosition() {
+  return document.getElementById('controls-bar-section').classList.contains('hidden') ? 0 : buttons[1].offsetLeft;
+}
+function settle() {
+  gesture.goal = selectedPosition();
+  gesture.released = true;
+  if (reducedMotion.matches) return clearLens();
+  if (!frame) {
+    gesture.time = performance.now();
+    frame = requestAnimationFrame(animate);
+  }
+}
+function cancelGesture(event) {
+  if (gesture?.id === event.pointerId && !gesture.released) settle();
+}
+layer.addEventListener('lostpointercapture', cancelGesture);
+layer.addEventListener('pointercancel', cancelGesture);
 layer.addEventListener('click', event => {
   if (event.detail > 0) event.stopImmediatePropagation();
 }, true);</script>
