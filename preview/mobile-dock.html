@@ -1,0 +1,53 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Version 2 · Mobile dock preview</title><style>*{box-sizing:border-box}body{font:16px system-ui;color:#193b42;background:#e2eff1;margin:0;padding:24px}html.dark body{background:#182827;color:white}html.xmas body{background:#153a32;color:#fff2ca}main{max-width:390px;margin:auto}article{position:relative;height:265px;margin-top:24px;overflow:hidden;border-radius:20px;background:repeating-linear-gradient(145deg,#87c2cb55 0 24px,transparent 24px 50px)}#mobile-liquid-dock{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);border-radius:40px;width:264px;height:60px;padding:6px}.dock-expanded-layer{position:relative;display:flex;gap:6px;height:100%}.liquid-glass-pill{position:relative;flex:1;border-radius:32px;font:bold 14px system-ui;cursor:pointer}.hidden{display:none}select{font:inherit}output{display:block;padding:20px}</style><style>/* Mobile glass toolbar and sliding selection lens */
+@media all {
+  #mobile-liquid-dock {
+    --glass-tint: rgba(224, 248, 247, .55);
+    --glass-ink: #094640;
+  }
+  html.dark #mobile-liquid-dock {
+    --glass-tint: rgba(16, 38, 44, .68);
+    --glass-ink: #d9fff8;
+  }
+  html.xmas #mobile-liquid-dock {
+    --glass-tint: rgba(43, 48, 36, .67);
+    --glass-ink: #fff1bf;
+  }
+  #mobile-liquid-dock:not(.dock-collapsed) {
+    background: var(--glass-tint) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(160%);
+    backdrop-filter: blur(8px) saturate(160%);
+    box-shadow: inset 0 1px 2px #fffd, inset 0 -1px 2px #183c4666, 0 6px 18px #102f4038;
+  }
+  #mobile-liquid-dock .liquid-glass-pill {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--glass-ink) !important;
+  }
+  #mobile-liquid-dock .liquid-glass-pill::before,
+  #mobile-liquid-dock .liquid-glass-pill::after { opacity: 0; }
+  #mobile-liquid-dock .dock-expanded-layer::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc((100% - 6px) / 2);
+    border-radius: 999px;
+    pointer-events: none;
+    background: linear-gradient(147deg, #ffffff54, #ffffff0a 42%, #8cded724 78%, #ffffff69);
+    box-shadow: inset 1px 1px 2px #fffe, inset -1px -1px 2px #98cfcfa8, 0 2px 5px #103a4438;
+    transition: transform .32s ease;
+  }
+  body:has(#controls-bar-section:not(.hidden)) #mobile-liquid-dock .dock-expanded-layer::before {
+    transform: translateX(calc(100% + 6px));
+  }
+  body:has(#controls-bar-section.hidden) #btn-mobile-nav-fab svg,
+  body:has(#controls-bar-section:not(.hidden)) #btn-mobile-filter-fab svg {
+    transform: scale(1.18);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mobile-liquid-dock .dock-expanded-layer::before { transition: none; }
+}
+</style><main><h2>Mobile dock preview</h2><label>Theme <select onchange="document.documentElement.className=this.value"><option value="">Light</option><option value="dark">Night</option><option value="xmas">Christmas</option></select></label><article><output id="state">Home</output><div id="controls-bar-section" class="hidden"></div><div id="mobile-liquid-dock"><div class="dock-expanded-layer"><button id="btn-mobile-nav-fab" class="liquid-glass-pill" onclick="choose(false)">☰　Home</button><button id="btn-mobile-filter-fab" class="liquid-glass-pill" onclick="choose(true)">▽　Filter</button></div></div></article></main><script>function choose(filter){document.getElementById('controls-bar-section').classList.toggle('hidden',!filter);document.getElementById('state').textContent=filter?'Week & Duty Filters':'Home'}</script>
