@@ -268,17 +268,41 @@ window.addEventListener('scroll',()=>{
   if(Math.abs(distance)>=18)setCompact(true);
 },{passive:true});
 reopen.addEventListener('click',()=>{distance=0;setCompact(false)});
-let priorTab=0;
-buttons.forEach((b,i)=>b.addEventListener('click',()=>{if(i===5){if(glassSheet.open)glassSheet.close();else glassSheet.show()}else priorTab=i}));
-glassSheet.onclose=()=>{if(selected===5)buttons[priorTab].click()};
-document.addEventListener('pointerdown',event=>{
-  if(glassSheet.open && !glassSheet.contains(event.target) && !dock.contains(event.target))glassSheet.close();
-},true);
-buttons.slice(0,5).forEach(button=>button.addEventListener('click',()=>{
-  if(glassSheet.open)glassSheet.close();
+let priorTab=0, opening=false, flight=null;
+function moveSheet(show){
+  if(opening===show)return;
+  opening=show;
+  if(!glassSheet.open)glassSheet.show();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    flight?.cancel();flight=null;
+    if(!show)glassSheet.close();
+    return;
+  }
+  if(flight){flight.reverse();return;}
+  const sheet=glassSheet.getBoundingClientRect(),button=buttons[5].getBoundingClientRect();
+  const x=button.left+button.width/2-sheet.left-sheet.width/2;
+  const y=button.top+button.height/2-sheet.top-sheet.height/2;
+  const frames=[
+    {opacity:0,transform:'translate('+x+'px,'+y+'px) scale('+button.width/sheet.width+','+button.height/sheet.height+')'},
+    {opacity:1,transform:'none'}
+  ];
+  flight=glassSheet.animate(frames,{duration:300,easing:'cubic-bezier(.25,.65,.3,1)',direction:show?'normal':'reverse',fill:'both'});
+  flight.onfinish=()=>{
+    if(!opening)glassSheet.close();
+    flight.cancel();flight=null;
+  };
+}
+buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+  if(i===5)moveSheet(!opening);
+  else {priorTab=i;moveSheet(false);}
 }));
-document.addEventListener('keydown',event=>{
-  if(event.key==='Escape' && glassSheet.open)glassSheet.close();
+glassSheet.onclose=()=>{if(!glassSheet.open && selected===5)buttons[priorTab].click()};
+glassSheet.querySelector('form').addEventListener('submit',e=>{e.preventDefault();moveSheet(false)});
+document.addEventListener('pointerdown',e=>{
+  if(opening && !glassSheet.contains(e.target) && !dock.contains(e.target))moveSheet(false);
+},true);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && opening){e.preventDefault();moveSheet(false);}
 });
 function shiftWeek(n){const d=n&&weekDate.value?new Date(weekDate.value+'T12:00:00'):new Date();d.setDate(d.getDate()-(d.getDay()+6)%7+n*7);weekDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 shiftWeek(0);glassSheet.querySelectorAll('[data-week]').forEach(b=>b.onclick=()=>shiftWeek(Number(b.dataset.week)));
