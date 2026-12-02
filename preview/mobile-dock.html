@@ -99,6 +99,20 @@
   height:calc(100% + 26px + var(--squash));
 }
 .liquid-glass-pill {-webkit-tap-highlight-color:transparent}
+
+/* The magnified copy starts at the same scale as the text beneath it. */
+@media (prefers-reduced-motion: no-preference) {
+  .holding .glass-copy {
+    animation: focus-lens 240ms cubic-bezier(.25,.55,.3,1) both;
+  }
+  #mobile-liquid-dock .dock-expanded-layer.holding::before {
+    transition: top 240ms cubic-bezier(.25,.55,.3,1), height 240ms cubic-bezier(.25,.55,.3,1);
+  }
+}
+@keyframes focus-lens {
+  from { transform: scale(1); }
+  to { transform: scale(1.14,1.32); }
+}
 </style><main><h2>Mobile dock preview</h2><label>Theme <select onchange="document.documentElement.className=this.value"><option value="">Light</option><option value="dark">Night</option><option value="xmas">Christmas</option></select></label><p>Hold the bubble and slide it back and forth. Release over the button you want.</p><article><output id="state">Home</output><div id="controls-bar-section" class="hidden"></div><div id="mobile-liquid-dock"><div class="dock-expanded-layer"><button id="btn-mobile-nav-fab" class="liquid-glass-pill" onclick="choose(false)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h14M1 8h14M1 13h14"/></svg><span>Home</span></button><button id="btn-mobile-filter-fab" class="liquid-glass-pill" onclick="choose(true)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14L10 8v5l-4 2V8z"/></svg><span>Filter</span></button></div></div></article></main><script>function choose(filter){document.getElementById('controls-bar-section').classList.toggle('hidden',!filter);document.getElementById('state').textContent=filter?'Week & Duty Filters':'Home'}
 const layer = document.querySelector('.dock-expanded-layer');
 const buttons = [...layer.querySelectorAll('button')];
