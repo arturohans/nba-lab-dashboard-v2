@@ -125,15 +125,17 @@
  width:var(--lens-width);height:calc(100% + 26px + var(--squash));top:calc(-13px - var(--squash) / 2);
 }
 .holding .glass-copy {width:var(--track-width);top:calc(13px + var(--squash) / 2);height:var(--track-height);transform-origin:calc(var(--lens-x) + var(--lens-width) / 2) center}
-@media (prefers-reduced-motion: no-preference) {
-  #mobile-liquid-dock .dock-expanded-layer.tap-flow::before {
-    animation: glass-transfer 460ms cubic-bezier(.38,.05,.22,1) both;
-  }
+
+#mobile-liquid-dock .dock-expanded-layer:not(.holding)::before {
+  transition: transform 360ms cubic-bezier(.21,.72,.25,1);
 }
-@keyframes glass-transfer {
-  from { transform: translateX(var(--flow-start)); }
-  48% { transform: translateX(var(--flow-middle)) scale(1.13,.93); }
-  to { transform: translateX(var(--flow-end)); }
+#mobile-liquid-dock .dock-expanded-layer.pressing:not(.holding)::before {
+  transform:translateX(var(--press-x)) !important;
+}
+#mobile-liquid-dock .dock-expanded-layer:not(.holding) .liquid-glass-pill:active::after {display:none}
+#mobile-liquid-dock .dock-expanded-layer:not(.holding) button.liquid-glass-pill:active > :is(span,svg) {transform:none;text-shadow:none}
+@media(prefers-reduced-motion:reduce){
+  #mobile-liquid-dock .dock-expanded-layer:not(.holding)::before{transition:none}
 }
 </style><main><h2>Mobile dock preview</h2><label>Theme <select onchange="document.documentElement.className=this.value"><option value="">Light</option><option value="dark">Night</option><option value="xmas">Christmas</option></select></label><p>Hold the bubble and slide it back and forth. Release over the button you want.</p><article><output id="state">Home</output><div id="controls-bar-section" class="hidden"></div><div id="mobile-liquid-dock"><div class="dock-expanded-layer"><button id="btn-mobile-nav-fab" class="liquid-glass-pill" onclick="choose(false)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h14M1 8h14M1 13h14"/></svg><span>Home</span></button><button id="btn-mobile-filter-fab" class="liquid-glass-pill" onclick="choose(true)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14L10 8v5l-4 2V8z"/></svg><span>Filter</span></button></div></div></article></main><script>function choose(filter){document.getElementById('controls-bar-section').classList.toggle('hidden',!filter);document.getElementById('state').textContent=filter?'Week & Duty Filters':'Home'}
 const layer = document.querySelector('.dock-expanded-layer');
@@ -204,48 +206,40 @@ function clearLens() {
 layer.addEventListener('pointerdown', event => {
   const button = event.target.closest('button');
   if (!button || gesture || event.button !== 0 || !event.isPrimary) return;
+  gesture = {id:event.pointerId, downX:event.clientX, target:button,
+    offset:event.clientX - layer.getBoundingClientRect().left - button.offsetLeft};
+  layer.style.setProperty('--press-x', button.offsetLeft + 'px');
+  layer.classList.add('pressing');
+  layer.setPointerCapture(event.pointerId);
+  gesture.timer = setTimeout(() => beginHold(gesture.downX), 180);
+});
+function beginHold(x) {
+  clearTimeout(gesture.timer);
   const transform = getComputedStyle(layer, '::before').transform;
   const position = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m41;
-  layer.classList.remove('tap-flow');
-  const velocity = 0;
-  clearLens();
-  gesture = {id:event.pointerId, offset:event.clientX - layer.getBoundingClientRect().left - button.offsetLeft};
-  Object.assign(gesture, {downX:event.clientX, dragged:false, startTime:performance.now(), position, velocity, stretch: 0, stretchVelocity: 0});
-  paint(gesture.position, 0);
-  layer.setPointerCapture(event.pointerId);
+  Object.assign(gesture, {position, velocity:0, stretch:0, stretchVelocity:0, held:true});
+  paint(position, 0);
   layer.classList.add('holding');
-  track(event.clientX);
-});
+  track(x);
+}
 layer.addEventListener('pointermove', event => {
-  if (gesture?.id === event.pointerId) track(event.clientX);
+  if (gesture?.id !== event.pointerId) return;
+  if (gesture.held) track(event.clientX);
+  else if (Math.abs(event.clientX - gesture.downX) > 5) beginHold(event.clientX);
 });
 layer.addEventListener('pointerup', event => {
   if (gesture?.id !== event.pointerId) return;
-  track(event.clientX);
-  const target = gesture.target;
+  if (gesture.held) track(event.clientX);
   const bounds = layer.getBoundingClientRect();
-  const inside = event.clientY >= bounds.top - 18 && event.clientY <= bounds.bottom + 18 &&
-      event.clientX >= bounds.left - 12 && event.clientX <= bounds.right + 12;
-  const start = gesture.position;
-  const end = target.offsetLeft;
-  const tap = inside && !gesture.dragged && performance.now() - gesture.startTime < 250;
-  if (inside) target.click();
+  if (event.clientY >= bounds.top - 18 && event.clientY <= bounds.bottom + 18 &&
+      event.clientX >= bounds.left - 12 && event.clientX <= bounds.right + 12) gesture.target.click();
   settle();
-  if (tap && Math.abs(start - end) > 2 && !reducedMotion.matches) {
-    layer.style.setProperty('--flow-start', start + 'px');
-    layer.style.setProperty('--flow-middle', (start + end) / 2 + 'px');
-    layer.style.setProperty('--flow-end', end + 'px');
-    layer.classList.add('tap-flow');
-  }
 });
 function settle() {
-  // Removing the held state restores normal text immediately. The rim
-  // finishes its trip using the resting indicator's CSS transition.
+  clearTimeout(gesture.timer);
+  layer.classList.remove('pressing');
   clearLens();
 }
-layer.addEventListener('animationend', event => {
-  if (event.animationName === 'glass-transfer') layer.classList.remove('tap-flow');
-});
 function cancelGesture(event) {
   if (gesture?.id === event.pointerId) settle();
 }
