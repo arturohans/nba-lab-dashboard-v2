@@ -50,4 +50,49 @@
 @media (prefers-reduced-motion: reduce) {
   #mobile-liquid-dock .dock-expanded-layer::before { transition: none; }
 }
-</style><main><h2>Mobile dock preview</h2><label>Theme <select onchange="document.documentElement.className=this.value"><option value="">Light</option><option value="dark">Night</option><option value="xmas">Christmas</option></select></label><article><output id="state">Home</output><div id="controls-bar-section" class="hidden"></div><div id="mobile-liquid-dock"><div class="dock-expanded-layer"><button id="btn-mobile-nav-fab" class="liquid-glass-pill" onclick="choose(false)">☰　Home</button><button id="btn-mobile-filter-fab" class="liquid-glass-pill" onclick="choose(true)">▽　Filter</button></div></div></article></main><script>function choose(filter){document.getElementById('controls-bar-section').classList.toggle('hidden',!filter);document.getElementById('state').textContent=filter?'Week & Duty Filters':'Home'}</script>
+
+  #mobile-liquid-dock:not(.dock-collapsed) {
+    -webkit-backdrop-filter: blur(4px) saturate(165%);
+    backdrop-filter: blur(4px) saturate(165%);
+    box-shadow: inset 0 1px 1px #fffffff2, inset 1px 0 2px #c5ffff8c,
+      inset -1px -2px 3px #51748288, 0 5px 14px #102f4038;
+  }
+  #mobile-liquid-dock .liquid-glass-pill {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #mobile-liquid-dock .liquid-glass-pill:active {
+    overflow: visible;
+    z-index: 1;
+    transform: none;
+  }
+  #mobile-liquid-dock .liquid-glass-pill:active::after {
+    content: "";
+    position: absolute;
+    inset: -12px -3px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 1;
+    transform: none;
+    background: radial-gradient(ellipse at 29% 9%, #ffffff9c, transparent 21%),
+      radial-gradient(ellipse at 72% 110%, #94e6ff55, transparent 39%);
+    box-shadow: inset 1px 2px 2px #ffffffe6, inset -1px -2px 2px #a3dbf4dd,
+      inset 3px -1px 4px #d799bc77, inset -4px 2px 6px #81eedc55, 0 4px 9px #09233133;
+  }
+  #mobile-liquid-dock .liquid-glass-pill:active > :is(svg, span) {
+    position: relative;
+    z-index: 1;
+  }
+  #mobile-liquid-dock #btn-mobile-nav-fab:active svg,
+  #mobile-liquid-dock #btn-mobile-filter-fab:active svg {
+    transform: translateX(-2px) scale(1.42);
+  }
+  #mobile-liquid-dock .liquid-glass-pill:active > span:last-child {
+    max-width: 65%;
+    transform-origin: left center;
+    transform: scale(1.25);
+    text-shadow: -.4px 0 #69ccce99, .4px 0 #d892ab88;
+  }
+.liquid-glass-pill{display:flex;align-items:center;justify-content:center;gap:7px}</style><main><h2>Mobile dock preview</h2><label>Theme <select onchange="document.documentElement.className=this.value"><option value="">Light</option><option value="dark">Night</option><option value="xmas">Christmas</option></select></label><p>Press and hold Home or Filter to see the lens.</p><article><output id="state">Home</output><div id="controls-bar-section" class="hidden"></div><div id="mobile-liquid-dock"><div class="dock-expanded-layer"><button id="btn-mobile-nav-fab" class="liquid-glass-pill" onclick="choose(false)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h14M1 8h14M1 13h14"/></svg><span>Home</span></button><button id="btn-mobile-filter-fab" class="liquid-glass-pill" onclick="choose(true)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14L10 8v5l-4 2V8z"/></svg><span>Filter</span></button></div></div></article></main><script>function choose(filter){document.getElementById('controls-bar-section').classList.toggle('hidden',!filter);document.getElementById('state').textContent=filter?'Week & Duty Filters':'Home'}</script>
