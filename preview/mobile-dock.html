@@ -39,13 +39,7 @@
     box-shadow: inset 1px 1px 2px #fffe, inset -1px -1px 2px #98cfcfa8, 0 2px 5px #103a4438;
     transition: transform 180ms cubic-bezier(.2,.8,.25,1);
   }
-  body:has(#controls-bar-section:not(.hidden)) #mobile-liquid-dock .dock-expanded-layer:not(.holding)::before {
-    transform: translateX(calc(100% + 6px));
-  }
-  body:has(#controls-bar-section.hidden) #btn-mobile-nav-fab svg,
-  body:has(#controls-bar-section:not(.hidden)) #btn-mobile-filter-fab svg {
-    transform: scale(1.18);
-  }
+
 }
 @media (prefers-reduced-motion: reduce) {
   #mobile-liquid-dock .dock-expanded-layer::before { transition: none; }
@@ -62,38 +56,6 @@
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
-  }
-  #mobile-liquid-dock .liquid-glass-pill:active {
-    overflow: visible;
-    z-index: 1;
-    transform: none;
-  }
-  #mobile-liquid-dock .liquid-glass-pill:active::after {
-    content: "";
-    position: absolute;
-    inset: -12px -3px;
-    border-radius: 50%;
-    pointer-events: none;
-    opacity: 1;
-    transform: none;
-    background: radial-gradient(ellipse at 29% 9%, #ffffff9c, transparent 21%),
-      radial-gradient(ellipse at 72% 110%, #94e6ff55, transparent 39%);
-    box-shadow: inset 1px 2px 2px #ffffffe6, inset -1px -2px 2px #a3dbf4dd,
-      inset 3px -1px 4px #d799bc77, inset -4px 2px 6px #81eedc55, 0 4px 9px #09233133;
-  }
-  #mobile-liquid-dock .liquid-glass-pill:active > :is(svg, span) {
-    position: relative;
-    z-index: 1;
-  }
-  #mobile-liquid-dock #btn-mobile-nav-fab:active svg,
-  #mobile-liquid-dock #btn-mobile-filter-fab:active svg {
-    transform: translateX(-2px) scale(1.42);
-  }
-  #mobile-liquid-dock .liquid-glass-pill:active > span:last-child {
-    max-width: 65%;
-    transform-origin: left center;
-    transform: scale(1.25);
-    text-shadow: -.4px 0 #69ccce99, .4px 0 #d892ab88;
   }
 .liquid-glass-pill{display:flex;align-items:center;justify-content:center;gap:7px}
 #mobile-liquid-dock .dock-expanded-layer {touch-action:none}
@@ -126,17 +88,17 @@
 }
 .holding .glass-copy {width:var(--track-width);top:calc(13px + var(--squash) / 2);height:var(--track-height);transform-origin:calc(var(--lens-x) + var(--lens-width) / 2) center}
 
-#mobile-liquid-dock .dock-expanded-layer:not(.holding)::before {
-  transition: transform 360ms cubic-bezier(.21,.72,.25,1);
+#mobile-liquid-dock .dock-expanded-layer::before {
+  transform: translate3d(var(--lens-x,0px),0,0);
+  width:var(--lens-width,calc((100% - 6px) / 2));
+  transition: top 110ms ease,height 110ms ease;
+  top:0;height:100%;
 }
-#mobile-liquid-dock .dock-expanded-layer.pressing:not(.holding)::before {
-  transform:translateX(var(--press-x)) !important;
+#mobile-liquid-dock .dock-expanded-layer.holding::before {
+  top:calc(-13px - var(--squash) / 2);
+  height:calc(100% + 26px + var(--squash));
 }
-#mobile-liquid-dock .dock-expanded-layer:not(.holding) .liquid-glass-pill:active::after {display:none}
-#mobile-liquid-dock .dock-expanded-layer:not(.holding) button.liquid-glass-pill:active > :is(span,svg) {transform:none;text-shadow:none}
-@media(prefers-reduced-motion:reduce){
-  #mobile-liquid-dock .dock-expanded-layer:not(.holding)::before{transition:none}
-}
+.liquid-glass-pill {-webkit-tap-highlight-color:transparent}
 </style><main><h2>Mobile dock preview</h2><label>Theme <select onchange="document.documentElement.className=this.value"><option value="">Light</option><option value="dark">Night</option><option value="xmas">Christmas</option></select></label><p>Hold the bubble and slide it back and forth. Release over the button you want.</p><article><output id="state">Home</output><div id="controls-bar-section" class="hidden"></div><div id="mobile-liquid-dock"><div class="dock-expanded-layer"><button id="btn-mobile-nav-fab" class="liquid-glass-pill" onclick="choose(false)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h14M1 8h14M1 13h14"/></svg><span>Home</span></button><button id="btn-mobile-filter-fab" class="liquid-glass-pill" onclick="choose(true)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14L10 8v5l-4 2V8z"/></svg><span>Filter</span></button></div></div></article></main><script>function choose(filter){document.getElementById('controls-bar-section').classList.toggle('hidden',!filter);document.getElementById('state').textContent=filter?'Week & Duty Filters':'Home'}
 const layer = document.querySelector('.dock-expanded-layer');
 const buttons = [...layer.querySelectorAll('button')];
@@ -152,99 +114,77 @@ for (const button of buttons) {
 }
 lens.append(copy);
 layer.append(lens);
-let gesture;
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let frame = 0;
-function animate(time) {
-  frame = 0;
-  const g = gesture;
-  if (!g) return;
-  const dt = Math.min((time - g.time) / 1000, .024);
-  g.time = time;
-  g.velocity += (520 * (g.goal - g.position) - 21 * g.velocity) * dt;
-  g.position += g.velocity * dt;
-  const stretchGoal = Math.min(19, Math.abs(g.velocity) * .035);
-  g.stretchVelocity += (390 * (stretchGoal - g.stretch) - 13 * g.stretchVelocity) * dt;
-  g.stretch += g.stretchVelocity * dt;
-  const moving = Math.abs(g.goal-g.position) + Math.abs(g.velocity) + Math.abs(g.stretch) + Math.abs(g.stretchVelocity) > .12;
-  if (moving) frame = requestAnimationFrame(animate);
-  else { g.position = g.goal; g.velocity = g.stretch = g.stretchVelocity = 0; }
-  paint(g.position, g.stretch);
-
+let gesture, selected=0, position=0, speed=0, goal=0, stretch=0, frame=0, lastTime=0;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const width = buttons[0].offsetWidth, travel = buttons[1].offsetLeft;
+layer.style.setProperty('--track-width',layer.clientWidth+'px');
+layer.style.setProperty('--track-height',layer.clientHeight+'px');
+function paint() {
+  const left=position-stretch/2;
+  layer.style.setProperty('--lens-x',left+'px');
+  layer.style.setProperty('--lens-width',(width+stretch)+'px');
+  layer.style.setProperty('--squash',(-stretch*.4)+'px');
+  buttons.forEach((b,i)=>b.style.setProperty('--cut',(left-i*travel)+'px'));
 }
-function track(x) {
-  if (Math.abs(x - gesture.downX) > 6) gesture.dragged = true;
-  const bounds = layer.getBoundingClientRect();
-  const width = buttons[1].offsetLeft;
-  const left = Math.min(width, Math.max(0, x - gesture.offset - bounds.left));
-  gesture.target = buttons[Number(left >= width / 2)];
-  gesture.goal = left;
-  if (reducedMotion.matches) return paint(left, 0);
-  if (!frame) {
-    gesture.time = performance.now();
-    frame = requestAnimationFrame(animate);
+function step(time) {
+  const elapsed=Math.min(32,Math.max(0,time-lastTime));
+  lastTime=time;
+  // Small substeps keep the spring consistent across screen refresh rates.
+  const n=Math.max(1,Math.ceil(elapsed/8)), dt=elapsed/1000/n;
+  for(let i=0;i<n;i++){
+    const damping=gesture?.held ? 25 : 30;
+    speed+=((goal-position)*260-speed*damping)*dt;
+    position+=speed*dt;
+    stretch+=(Math.min(15,Math.abs(speed)*.023)-stretch)*(1-Math.exp(-15*dt));
   }
+  if(Math.abs(position-goal)<.12 && Math.abs(speed)<2 && stretch<.2){
+    position=goal; speed=stretch=frame=0;
+  } else frame=requestAnimationFrame(step);
+  paint();
 }
-function paint(position, stretch) {
-  const width = buttons[0].offsetWidth + stretch;
-  const left = position - stretch / 2;
-  layer.style.setProperty('--track-width', layer.clientWidth + 'px');
-  layer.style.setProperty('--track-height', layer.clientHeight + 'px');
-  layer.style.setProperty('--squash', -stretch * .4 + 'px');
-  layer.style.setProperty('--lens-x', left + 'px');
-  layer.style.setProperty('--lens-width', width + 'px');
-  for (const button of buttons) {
-    button.style.setProperty('--cut', (left - button.offsetLeft) + 'px');
-  }
+function moveTo(x){
+  goal=x;
+  if(reduced.matches){cancelAnimationFrame(frame);frame=speed=stretch=0;position=goal;paint();}
+  else if(!frame){lastTime=performance.now();frame=requestAnimationFrame(step);}
 }
-function clearLens() {
-  cancelAnimationFrame(frame);
-  frame = 0;
-  gesture = null;
-  layer.classList.remove('holding');
-}
-layer.addEventListener('pointerdown', event => {
-  const button = event.target.closest('button');
-  if (!button || gesture || event.button !== 0 || !event.isPrimary) return;
-  gesture = {id:event.pointerId, downX:event.clientX, target:button,
-    offset:event.clientX - layer.getBoundingClientRect().left - button.offsetLeft};
-  layer.style.setProperty('--press-x', button.offsetLeft + 'px');
-  layer.classList.add('pressing');
-  layer.setPointerCapture(event.pointerId);
-  gesture.timer = setTimeout(() => beginHold(gesture.downX), 180);
-});
-function beginHold(x) {
-  clearTimeout(gesture.timer);
-  const transform = getComputedStyle(layer, '::before').transform;
-  const position = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m41;
-  Object.assign(gesture, {position, velocity:0, stretch:0, stretchVelocity:0, held:true});
-  paint(position, 0);
+function hold(){
+  gesture.held=true;
   layer.classList.add('holding');
-  track(x);
 }
-layer.addEventListener('pointermove', event => {
-  if (gesture?.id !== event.pointerId) return;
-  if (gesture.held) track(event.clientX);
-  else if (Math.abs(event.clientX - gesture.downX) > 5) beginHold(event.clientX);
+function drag(x){
+  const left=Math.max(0,Math.min(travel,gesture.start+(x-gesture.x)));
+  gesture.target=Number(left>=travel/2);
+  moveTo(left);
+}
+function finish(commit){
+  const g=gesture;
+  clearTimeout(g.timer);
+  gesture=null;
+  layer.classList.remove('holding');
+  if(commit) buttons[g.target].click();
+  moveTo(selected*travel);
+}
+buttons.forEach((button,i)=>button.addEventListener('click',()=>{selected=i;moveTo(i*travel)}));
+layer.addEventListener('pointerdown',e=>{
+  const i=buttons.indexOf(e.target.closest('button'));
+  if(i<0||gesture||!e.isPrimary||e.button!==0)return;
+  gesture={id:e.pointerId,x:e.clientX,start:i*travel,target:i,held:false,timer:setTimeout(hold,200)};
+  layer.setPointerCapture(e.pointerId);
+  moveTo(i*travel);
 });
-layer.addEventListener('pointerup', event => {
-  if (gesture?.id !== event.pointerId) return;
-  if (gesture.held) track(event.clientX);
-  const bounds = layer.getBoundingClientRect();
-  if (event.clientY >= bounds.top - 18 && event.clientY <= bounds.bottom + 18 &&
-      event.clientX >= bounds.left - 12 && event.clientX <= bounds.right + 12) gesture.target.click();
-  settle();
+layer.addEventListener('pointermove',e=>{
+  if(gesture?.id!==e.pointerId)return;
+  if(!gesture.held && Math.abs(e.clientX-gesture.x)>5){clearTimeout(gesture.timer);hold();}
+  if(gesture.held)drag(e.clientX);
 });
-function settle() {
-  clearTimeout(gesture.timer);
-  layer.classList.remove('pressing');
-  clearLens();
-}
-function cancelGesture(event) {
-  if (gesture?.id === event.pointerId) settle();
-}
-layer.addEventListener('lostpointercapture', cancelGesture);
-layer.addEventListener('pointercancel', cancelGesture);
-layer.addEventListener('click', event => {
-  if (event.detail > 0) event.stopImmediatePropagation();
-}, true);</script>
+layer.addEventListener('pointerup',e=>{
+  if(gesture?.id!==e.pointerId)return;
+  if(gesture.held)drag(e.clientX);
+  const r=layer.getBoundingClientRect();
+  finish(e.clientX>=r.left-12 && e.clientX<=r.right+12 && e.clientY>=r.top-18 && e.clientY<=r.bottom+18);
+});
+for(const type of ['lostpointercapture','pointercancel'])layer.addEventListener(type,e=>{
+  if(gesture?.id===e.pointerId)finish(false);
+});
+layer.addEventListener('click',e=>{if(e.detail>0)e.stopImmediatePropagation()},true);
+paint();</script>
