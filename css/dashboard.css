@@ -1407,3 +1407,51 @@ body > footer {
 @media (prefers-reduced-motion: reduce) {
   #mobile-liquid-dock .dock-expanded-layer::before { transition: none; }
 }
+
+@media (max-width: 639px) {
+
+  #mobile-liquid-dock:not(.dock-collapsed) {
+    -webkit-backdrop-filter: blur(4px) saturate(165%);
+    backdrop-filter: blur(4px) saturate(165%);
+    box-shadow: inset 0 1px 1px #fffffff2, inset 1px 0 2px #c5ffff8c,
+      inset -1px -2px 3px #51748288, 0 5px 14px #102f4038;
+  }
+  #mobile-liquid-dock .liquid-glass-pill {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #mobile-liquid-dock .liquid-glass-pill:active {
+    overflow: visible;
+    z-index: 1;
+    transform: none;
+  }
+  #mobile-liquid-dock .liquid-glass-pill:active::after {
+    content: "";
+    position: absolute;
+    inset: -12px -3px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 1;
+    transform: none;
+    background: radial-gradient(ellipse at 29% 9%, #ffffff9c, transparent 21%),
+      radial-gradient(ellipse at 72% 110%, #94e6ff55, transparent 39%);
+    box-shadow: inset 1px 2px 2px #ffffffe6, inset -1px -2px 2px #a3dbf4dd,
+      inset 3px -1px 4px #d799bc77, inset -4px 2px 6px #81eedc55, 0 4px 9px #09233133;
+  }
+  #mobile-liquid-dock .liquid-glass-pill:active > :is(svg, span) {
+    position: relative;
+    z-index: 1;
+  }
+  #mobile-liquid-dock #btn-mobile-nav-fab:active svg,
+  #mobile-liquid-dock #btn-mobile-filter-fab:active svg {
+    transform: translateX(-2px) scale(1.42);
+  }
+  #mobile-liquid-dock .liquid-glass-pill:active > span:last-child {
+    max-width: 65%;
+    transform-origin: left center;
+    transform: scale(1.25);
+    text-shadow: -.4px 0 #69ccce99, .4px 0 #d892ab88;
+  }
+}
