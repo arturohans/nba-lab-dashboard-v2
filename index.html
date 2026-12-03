@@ -783,6 +783,7 @@
             <p id="mtg-sched-sub" class="text-xs text-slate-500 mt-0.5">Prof. Yang's Lab • Weekly Progress Seminars & Journal Club</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-teal-700 text-white" id="open-calendar-sync">Sync my meetings</button>
             <button type="button" data-mtg-filter="ALL" class="mtg-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-teal-700 text-white">All</button>
             <button type="button" data-mtg-filter="Personal" class="mtg-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Personal</button>
             <button type="button" data-mtg-filter="Mandarin" class="mtg-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Mandarin</button>
@@ -5665,5 +5666,19 @@
 
     document.addEventListener('DOMContentLoaded', initApp);
   </script>
+<dialog id="calendar-sync-dialog" class="rounded-2xl p-6 shadow-xl m-auto max-w-sm w-full"><form method="post" target="_blank" id="calendar-sync-form" class="space-y-4"><h2 class="font-bold text-lg">Sync my meetings</h2><p class="text-sm">Get a personal calendar link and email notifications when your meetings change.</p><input type="hidden" name="calendar" value="subscribe"><label class="block">Lab member<select required name="member" class="block w-full rounded border p-2"></select></label><label class="block">Email<input required type="email" name="email" autocomplete="email" class="block w-full rounded border p-2"></label><div class="flex gap-4"><button type="submit" class="rounded bg-teal-700 text-white px-3 py-2">Email my link</button><button type="button" id="close-calendar-sync">Close</button></div></form></dialog>
+<script>
+(() => {
+  const dialog = document.getElementById('calendar-sync-dialog');
+  const form = document.getElementById('calendar-sync-form');
+  document.getElementById('open-calendar-sync').addEventListener('click', () => {
+    form.action = 'https://script.google.com/macros/s/AKfycbxlCpbxRboRTUC0XqEtH4BIL9Hl3O8qzExIcUF16aOom7wbPU5zO-lT5LGc4nI5fa-h/exec';
+    const names = [...new Set([...MEMBERS, ...(Array.isArray(state.customMembers) ? state.customMembers : [])].map(member => member.en).filter(Boolean))].sort();
+    form.elements.member.replaceChildren(new Option('Select your name', ''), ...names.map(name => new Option(name, name)));
+    dialog.showModal();
+  });
+  document.getElementById('close-calendar-sync').addEventListener('click', () => dialog.close());
+})();
+</script>
 </body>
 </html>
